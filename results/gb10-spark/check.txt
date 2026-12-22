@@ -1,0 +1,21 @@
+PASS  KernelContext           52.5 us  max error 1.4e-06 vs host sums
+PASS  Tensor cores            45.8 us  max error 7.1e-06 vs host GEMM
+PASS  Device launch          404.9 us  256 child kernels, every entry exact
+PASS  CUDA Tile               66.5 us  max error 6.9e-06 vs host GEMM
+PASS  cuSolverDx              63.0 us  max error 6.8e-07 vs 4,096 known solutions
+PASS  cuBLASDx                21.9 us  max error 3.8e-07 vs 4,096 known solutions
+PASS  cuFFTDx                 37.2 us  max error 3.6e-07 vs direct convolution
+PASS  cuBLAS                  64.0 us  max error 2.8e-06 vs host GEMM
+PASS  cuBLASLt                43.3 us  max error 5.7e-06 vs host GEMM + GELU
+PASS  cuFFT                   31.0 us  max error 6.0e-08 vs one plane wave, one peak
+PASS  cuDNN                   52.6 us  max error 8.6e-07 vs direct convolution
+PASS  Flash attention         21.8 us  max error 3.8e-05 vs host attention
+PASS  cuRAND                  25.1 us  1M samples: mean 0.0003, deviation 0.9991
+PASS  cuSPARSE                63.3 us  max error 4.8e-07 vs host product, 1.3M entries
+FAIL  CUTLASS                          TornadoRuntimeException: [ERROR] cutlassHgemm failed with CUTLASS status: Error Internal
+FAIL  cuDF                             TornadoRuntimeException: [ERROR] cuDF writeParquetColumns failed with status 4: CUDA error after enqueue: the provided PTX was compiled with an unsupported toolchain.
+PASS  cuVS                   337.7 us  all 320 neighbours match an exact search
+PASS  NCCL                   213.1 us  1 rank (one GPU here), 1M sums exact, whole step timed
+PASS  CUDA graphs             28.2 us  16 kernels: 150 us one by one, 28 us as a graph
+PASS  CUDA streams           779.4 us  4 kernels: 2092 us on one stream, 779 us on several
+18 passed, 2 failed, 0 not installed

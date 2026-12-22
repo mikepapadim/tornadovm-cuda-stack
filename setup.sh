@@ -23,25 +23,34 @@ fetch() {
   return 1
 }
 
-[ "$(uname -sm)" = "Linux x86_64" ] || die "Linux x86_64 only"
+case "$(uname -sm)" in
+  "Linux x86_64")  JDK_ARCH=x64;     TVM_ARCH=amd64;   MATHDX_ARCH=x86_64; WHEELS_FILE=wheels.txt ;;
+  "Linux aarch64") JDK_ARCH=aarch64; TVM_ARCH=aarch64; MATHDX_ARCH=sbsa;   WHEELS_FILE=wheels-aarch64.txt ;;
+  *) die "Linux x86_64 or aarch64 only" ;;
+esac
 command -v nvidia-smi >/dev/null || die "no NVIDIA driver found (nvidia-smi is missing)"
 missing=; for c in curl tar unzip g++ python3; do command -v $c >/dev/null || missing+=" $c"; done
 [ -z "$missing" ] || die "missing:$missing. On Ubuntu or Debian: sudo apt install$missing"
 driver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)
 [ "${driver%%.*}" -ge 580 ] || die "NVIDIA driver $driver is too old, CUDA 13 needs R580 or newer"
 # Everything is there already when the last complete setup had the same list of packages.
-stamp=$(cat setup.sh wheels.txt | sha256sum | cut -c1-16)
+stamp=$(cat setup.sh "$WHEELS_FILE" | sha256sum | cut -c1-16)
 if [ -n "$QUIET" ] && { grep -qs "$stamp" work/.full || { [ -n "$CORE" ] && grep -qs "$stamp" work/.core; } || { [ -n "$INK" ] && grep -qs "$stamp" work/.ink; }; }; then exit 0; fi
+arch=$(uname -sm)
+if [ -f work/.arch ] && [ "$(cat work/.arch)" != "$arch" ]; then
+  die "work/ holds binaries for $(cat work/.arch), not $arch; remove work/ and re-run ./setup.sh"
+fi
 mkdir -p work/dl
+echo "$arch" > work/.arch
 
 jdk() {
   [ -x work/jdk/bin/java ] && return
-  fetch "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse" work/dl/jdk.tgz
+  fetch "https://api.adoptium.net/v3/binary/latest/25/ga/linux/$JDK_ARCH/jdk/hotspot/normal/eclipse" work/dl/jdk.tgz
   mkdir -p work/jdk; tar xzf work/dl/jdk.tgz -C work/jdk --strip-components=1
 }
 tornadovm() {
   [ -x work/tornadovm/bin/tornado ] && return
-  fetch "https://github.com/beehive-lab/TornadoVM/releases/download/v$TORNADOVM/tornadovm-$TORNADOVM-jdk22plus-cuda-linux-amd64.tar.gz" work/dl/tornadovm.tgz
+  fetch "https://github.com/beehive-lab/TornadoVM/releases/download/v$TORNADOVM/tornadovm-$TORNADOVM-jdk22plus-cuda-linux-$TVM_ARCH.tar.gz" work/dl/tornadovm.tgz
   rm -rf work/tvm.tmp; mkdir -p work/tvm.tmp; tar xzf work/dl/tornadovm.tgz -C work/tvm.tmp
   mv "$(dirname "$(dirname "$(find work/tvm.tmp -path '*/bin/tornado' | head -1)")")" work/tornadovm; rm -rf work/tvm.tmp
 }
@@ -58,13 +67,13 @@ wheel() {
 wheels() {
   mkdir -p work/site/.done work/nvrtc/.done
   export -f wheel fetch
-  grep -v '^#' wheels.txt | grep -vE "^(${INK:+tests|}${CORE:+rapids|}none) "  \
+  grep -v '^#' "$WHEELS_FILE" | grep -vE "^(${INK:+tests|}${CORE:+rapids|}none) "  \
     | xargs -P 6 -L 1 bash -c 'set -e; wheel "$0" "$1" "$2"'
   chmod -R u+x work/site/nvidia/cu13/bin work/site/nvidia/cu13/nvvm/bin 2>/dev/null || true
 }
 mathdx() {
   [ -d work/mathdx/include ] && return
-  fetch "https://developer.download.nvidia.com/compute/mathdx-tile/$MATHDX/local_installers/mathdx-tile-linux-x86_64-$MATHDX.tar.gz" work/dl/mathdx.tgz
+  fetch "https://developer.download.nvidia.com/compute/mathdx-tile/$MATHDX/local_installers/mathdx-tile-linux-$MATHDX_ARCH-$MATHDX.tar.gz" work/dl/mathdx.tgz
   rm -rf work/mx.tmp; mkdir -p work/mx.tmp; tar xzf work/dl/mathdx.tgz -C work/mx.tmp
   mv "$(dirname "$(find work/mx.tmp -maxdepth 3 -type d -name include | head -1)")" work/mathdx; rm -rf work/mx.tmp
 }
