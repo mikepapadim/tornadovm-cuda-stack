@@ -13,9 +13,9 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 fetch() {
   [ -s "$2" ] && return
   local try
-  for try in 1 2 3 4 5 6 7 8; do
+  for try in $(seq 25); do
     curl -fL -sS -C - --speed-limit 20000 --speed-time 20 -o "$2.part" "$1" && { mv "$2.part" "$2"; return; }
-    sleep $((try * 3))
+    sleep $((try < 5 ? try * 3 : 15))
   done
   return 1
 }
