@@ -1,0 +1,26 @@
+{
+  "catalogs": {},
+  "aliases": {
+    "ink": {
+      "script-ref": "CudaStack.java",
+      "description": "Your words dissolve in a fluid: Java, cuFFT, cuDNN and CUDA Tile in every frame",
+      "arguments": ["ink"]
+    },
+    "images": {
+      "script-ref": "CudaStack.java",
+      "description": "70,000 images sort themselves into groups on the GPU",
+      "arguments": ["images"]
+    },
+    "stack": {
+      "script-ref": "CudaStack.java",
+      "description": "20 parts of NVIDIA's CUDA stack used from Java, each result checked",
+      "arguments": ["stack"]
+    },
+    "check": {
+      "script-ref": "CudaStack.java",
+      "description": "The same 20 checks in the terminal, without a browser",
+      "arguments": ["check"]
+    }
+  },
+  "templates": {}
+}

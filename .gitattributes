@@ -1,0 +1,3 @@
+# Left out of the archive that the JBang launcher downloads.
+/docs export-ignore
+/results export-ignore

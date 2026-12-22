@@ -2,11 +2,14 @@
 # Fetches everything the demo needs into ./work. Nothing is installed system-wide.
 #   ./setup.sh          everything
 #   ./setup.sh --core   without RAPIDS (cuDF, cuVS) and the dataset: no "galaxy" scene
+#   ./setup.sh --ink    only what the fluid needs
+#   --quiet             says nothing when everything is there already
 set -euo pipefail
 cd "$(dirname "$0")"
 TORNADOVM=8.3.1
 MATHDX=0.5.0
-CORE=; [ "${1:-}" = "--core" ] && CORE=1
+CORE= INK= QUIET=
+for a in "$@"; do case $a in --core) CORE=1 ;; --ink) CORE=1 INK=1 ;; --quiet) QUIET=1 ;; *) echo "Unknown option: $a" >&2; exit 2 ;; esac; done
 say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 # Resumes after a stall: a transfer under 20 kB/s for 20 s is dropped and continued.
@@ -21,9 +24,14 @@ fetch() {
 }
 
 [ "$(uname -sm)" = "Linux x86_64" ] || die "Linux x86_64 only"
-for c in curl tar unzip g++ python3 nvidia-smi; do command -v $c >/dev/null || die "missing: $c"; done
+command -v nvidia-smi >/dev/null || die "no NVIDIA driver found (nvidia-smi is missing)"
+missing=; for c in curl tar unzip g++ python3; do command -v $c >/dev/null || missing+=" $c"; done
+[ -z "$missing" ] || die "missing:$missing. On Ubuntu or Debian: sudo apt install$missing"
 driver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)
 [ "${driver%%.*}" -ge 580 ] || die "NVIDIA driver $driver is too old, CUDA 13 needs R580 or newer"
+# Everything is there already when the last complete setup had the same list of packages.
+stamp=$(cat setup.sh wheels.txt | sha256sum | cut -c1-16)
+if [ -n "$QUIET" ] && { grep -qs "$stamp" work/.full || { [ -n "$CORE" ] && grep -qs "$stamp" work/.core; } || { [ -n "$INK" ] && grep -qs "$stamp" work/.ink; }; }; then exit 0; fi
 mkdir -p work/dl
 
 jdk() {
@@ -50,7 +58,7 @@ wheel() {
 wheels() {
   mkdir -p work/site/.done work/nvrtc/.done
   export -f wheel fetch
-  grep -v '^#' wheels.txt | { [ -n "$CORE" ] && grep -v '^rapids' || cat; } \
+  grep -v '^#' wheels.txt | grep -vE "^(${INK:+tests|}${CORE:+rapids|}none) "  \
     | xargs -P 6 -L 1 bash -c 'set -e; wheel "$0" "$1" "$2"'
   chmod -R u+x work/site/nvidia/cu13/bin work/site/nvidia/cu13/nvvm/bin 2>/dev/null || true
 }
@@ -69,16 +77,23 @@ dataset() {
 
 # The parts do not depend on each other, so they download side by side.
 parts=(jdk tornadovm wheels mathdx); [ -n "$CORE" ] || parts+=(dataset)
-declare -A label=([jdk]="JDK 25" [tornadovm]="TornadoVM $TORNADOVM for CUDA" [wheels]="NVIDIA libraries (26 pinned packages from PyPI and NVIDIA)"
+declare -A label=([jdk]="JDK 25" [tornadovm]="TornadoVM $TORNADOVM for CUDA" [wheels]="NVIDIA libraries (pinned packages from PyPI and NVIDIA)"
   [mathdx]="MathDx Tile $MATHDX, licence: https://developer.nvidia.com/mathdx-tile-downloads" [dataset]="Fashion-MNIST (MIT licence)")
 say "Downloading ${#parts[@]} parts; the NVIDIA libraries are the large one"
 declare -A pid
 for p in "${parts[@]}"; do ( set -e; $p ) >"work/$p.log" 2>&1 & pid[$p]=$!; done
+# On a terminal, shows how much has arrived.
+progress=
+if [ -t 1 ]; then
+  while sleep 1; do printf '\r\033[K    %s MB on disk' "$(du -sm work 2>/dev/null | cut -f1)"; done & progress=$!
+  trap 'kill $progress 2>/dev/null' EXIT
+fi
 failed=
 for p in "${parts[@]}"; do
-  if wait "${pid[$p]}"; then say "${label[$p]}"; rm -f "work/$p.log"; else failed=1; echo "FAILED: ${label[$p]}"; tail -5 "work/$p.log"; fi
+  if wait "${pid[$p]}"; then [ -z "$progress" ] || printf '\r\033[K'; say "${label[$p]}"; rm -f "work/$p.log"; else failed=1; echo "FAILED: ${label[$p]}"; tail -5 "work/$p.log"; fi
 done
 [ -z "$failed" ] || die "run ./setup.sh again: finished parts are kept"
 
 rm -rf work/dl
-say "Done. Next: ./demo.sh"
+echo "$stamp" > "work/.$([ -n "$INK" ] && echo ink || { [ -n "$CORE" ] && echo core || echo full; })"
+[ -n "$QUIET" ] || say "Done. Next: ./demo.sh"
