@@ -34,7 +34,7 @@ const mapFrame = [
   ['cuDNN', 'glow', 'library', ['glow']],
 ];
 
-let scene = '', busy = false, graph = false, arrows = false, restart = false, plain = 0, names = [], picked = null, last = null;
+let words = options.get('words'), scene = '', busy = false, graph = false, arrows = false, restart = false, plain = 0, names = [], picked = null, last = null;
 const mouse = {x: 0, y: 0, dx: 0, dy: 0};
 
 const time = us => us >= 1000 ? `${(us / 1000).toFixed(us >= 9995 ? 0 : 1)} ms` : `${Math.round(us)} µs`;
@@ -68,6 +68,7 @@ async function frame(path, parameters) {
 
 async function drawInk() {
   const q = {x: mouse.x.toFixed(1), y: mouse.y.toFixed(1), dx: mouse.dx.toFixed(2), dy: mouse.dy.toFixed(2), graph: graph ? 1 : 0};
+  if (words !== null) { q.words = words; words = null; restart = false; }
   if (restart) { q.restart = 1; restart = false; }
   if (arrows) q.arrows = 1;
   mouse.dx *= 0.6; mouse.dy *= 0.6;
@@ -77,7 +78,8 @@ async function drawInk() {
   overlay.clearRect(0, 0, W, H);
   if (arrows) drawArrows(s.arrows);
   if (!s.graph) plain = s.ms;
-  $('big').textContent = `${s.ms.toFixed(1)} ms`;
+  $('big').textContent = s.ms ? `${s.ms.toFixed(1)} ms` : '';
+  if (tape) film1();
   $('small').textContent = s.graph ? `per frame, one CUDA graph` : 'per frame, 16 GPU tasks';
   times(inkBoxes, s.stages);
 }
@@ -93,6 +95,34 @@ function drawArrows(a) {
     overlay.lineTo(ex - (u - v * 0.6) * h, ey - (v + u * 0.6) * h);
   }
   overlay.stroke();
+}
+
+// Saves eight seconds of the scene as a video, made in the browser, to share.
+let tape = null;
+function film1() {
+  const {canvas, pen} = tape;
+  pen.drawImage($('picture'), 64, 0, 1920, 1024, 0, 0, 1920, 1024);
+  pen.drawImage($('overlay'), 64, 0, 1920, 1024, 0, 0, 1920, 1024);
+  pen.fillStyle = '#000'; pen.fillRect(0, 1004, canvas.width, 76);
+  pen.font = '750 34px Archivo'; pen.fillStyle = '#f4f1ea'; pen.fillText('Painted by Java on CUDA', 40, 1052);
+  pen.textAlign = 'right'; pen.font = '450 28px Archivo'; pen.fillStyle = '#b9b5ab'; pen.fillText('github.com/mikepapadim/tornadovm-cuda-stack', 1880, 1052); pen.textAlign = 'left';
+}
+function saveClip(button) {
+  if (tape) return;
+  const canvas = Object.assign(document.createElement('canvas'), {width: 1920, height: 1080});
+  const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  tape = {canvas, pen: canvas.getContext('2d', {alpha: false})};
+  film1();
+  const recorder = new MediaRecorder(canvas.captureStream(30), {mimeType: type, videoBitsPerSecond: 16e6}), parts = [];
+  recorder.ondataavailable = e => parts.push(e.data);
+  recorder.onstop = () => {
+    tape = null; button.textContent = 'Save clip (S)';
+    const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob(parts, {type})), download: `java-cuda.${type.includes('mp4') ? 'mp4' : 'webm'}`});
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    document.body.dataset.clip = `${type} ${parts.reduce((n, p) => n + p.size, 0)}`;
+  };
+  restart = true; button.textContent = 'Saving 8 seconds'; recorder.start();
+  setTimeout(() => recorder.stop(), 8000);
 }
 
 // ---------------------------------------------------------------------------------------------- scene 2
@@ -200,6 +230,10 @@ function show(name) {
     tool('CUDA graph (G)', () => graph = !graph, graph);
     tool('Motion arrows (A)', () => arrows = !arrows, arrows);
     tool('Restart (R)', () => restart = true);
+    tool('Save clip (S)', () => saveClip([...$('tools').children].at(-2)));
+    const box = Object.assign(document.createElement('input'), {placeholder: 'Your words, then Enter', maxLength: 24, ariaLabel: 'One or two words to paint'});
+    box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && box.value.trim()) { words = box.value; box.blur(); } };
+    $('tools').append(box);
   } else if (name === 'galaxy') {
     $('title').textContent = '70,000 images find their place';
     $('subtitle').textContent = `Exact t-SNE from Java: 4.9 billion pairs a step on one ${about.device}`;

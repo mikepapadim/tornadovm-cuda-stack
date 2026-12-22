@@ -109,6 +109,14 @@ public class Main {
         if (q.containsKey("graph")) {
             ink.useCudaGraph(q.get("graph").equals("1"));
         }
+        if (q.containsKey("words")) {
+            String words = q.get("words").replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{S} ]", "").strip();
+            boolean graph = ink.usesCudaGraph();
+            ink.close();
+            ink = new Ink(graph, words.isEmpty() ? "JAVA CUDA" : words.substring(0, Math.min(24, words.length())));
+            inkFrame = 0;
+            inkMillis = 0;
+        }
         if (q.containsKey("restart")) {
             inkFrame = 0;
         }
@@ -117,7 +125,8 @@ public class Main {
         float[] mouse = { number(q, "x"), number(q, "y"), number(q, "dx"), number(q, "dy") };
         long start = System.nanoTime();
         ink.step(mouse, words ? 0.075f : 0, words ? 0.925f : 0.9993f, 0.05f);
-        inkMillis = audit ? 0 : smooth(inkMillis, (System.nanoTime() - start) / 1e6);
+        // The first frames also compile the kernels; their time is not a frame time.
+        inkMillis = audit || inkFrame < 5 ? 0 : smooth(inkMillis, (System.nanoTime() - start) / 1e6);
         if (!ink.usesCudaGraph()) {
             inkStages = ink.stages();
         }
@@ -236,10 +245,10 @@ public class Main {
 
     private static Map<String, String> query(HttpExchange exchange) {
         Map<String, String> out = new HashMap<>();
-        String raw = exchange.getRequestURI().getQuery();
+        String raw = exchange.getRequestURI().getRawQuery();
         for (String pair : raw == null ? List.<String>of() : List.of(raw.split("&"))) {
             int i = pair.indexOf('=');
-            out.put(i < 0 ? pair : pair.substring(0, i), i < 0 ? "" : pair.substring(i + 1));
+            out.put(i < 0 ? pair : pair.substring(0, i), i < 0 ? "" : java.net.URLDecoder.decode(pair.substring(i + 1), StandardCharsets.UTF_8));
         }
         return out;
     }

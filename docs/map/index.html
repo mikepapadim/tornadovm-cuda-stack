@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explore 70,000 images, mapped by Java on a GPU</title>
+<meta name="description" content="Watch 70,000 images sort themselves from noise into groups, then explore the map. Works on a phone, no GPU needed.">
+<meta property="og:title" content="70,000 images find their place">
+<meta property="og:description" content="Watch them sort themselves, then explore the map. Computed by a Java program on a GPU, works on your phone.">
+<meta property="og:image" content="https://mikepapadim.github.io/tornadovm-cuda-stack/map/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Archivo; src: url(../fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: #000; color: #f4f1ea; font: 450 16px/1.4 Archivo, sans-serif; overflow: hidden; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#names { pointer-events: none; }
+header { position: fixed; left: 0; top: 0; right: 0; padding: 16px 20px 28px; pointer-events: none; background: linear-gradient(#000d 60%, transparent); }
+h1 { font-size: clamp(1.6rem, 5vw, 2.9rem); font-weight: 800; font-stretch: 86%; letter-spacing: -.02em; line-height: 1; }
+header p { margin-top: 8px; color: #b9b5ab; max-width: 30rem; text-shadow: 0 0 8px #000; }
+a { color: #b6f03c; pointer-events: auto; }
+#card { position: fixed; right: 20px; bottom: 96px; width: 168px; background: #000c; border-radius: 10px; padding: 10px; pointer-events: none; }
+#card canvas { position: static; width: 148px; height: 148px; image-rendering: pixelated; border-radius: 5px; display: block; }
+#card b { display: block; font-size: 1.2rem; font-weight: 750; font-stretch: 85%; margin-top: 8px; }
+#card span { color: #b9b5ab; font-size: .9rem; } #card .wrong { color: #ff8f6b; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: center; background: linear-gradient(transparent, #000c 40%); }
+button { font: 650 1rem Archivo, sans-serif; background: #f4f1ea; color: #000; border: 0; border-radius: 8px; padding: 12px 18px; cursor: pointer; white-space: nowrap; }
+input { flex: 1; min-width: 0; height: 44px; accent-color: #b6f03c; }
+output { width: 5.4em; text-align: right; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 600px) { #card { bottom: 84px; right: 12px; width: 132px; } #card canvas { width: 112px; height: 112px; } header p { font-size: .92rem; } footer { gap: 10px; padding-inline: 12px; } }
+</style>
+</head>
+<body>
+<canvas id="points" aria-label="A map of 70,000 images. Each dot is one image, coloured by its kind."></canvas>
+<canvas id="names"></canvas>
+<header>
+  <h1>70,000 images find their place</h1>
+  <p id="say">Loading 7 MB of map</p>
+</header>
+<div id="card" hidden><canvas width="28" height="28"></canvas><b></b><span></span></div>
+<footer hidden><button id="play">Replay</button><input id="time" type="range" min="0" max="1000" value="0" aria-label="Step of the computation"><output></output></footer>
+<script type="module">
+// Replays positions that the Java demo computed on a GPU (src/stack/Export.java). Nothing is computed here but the drawing.
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const [about, data, sheet] = await Promise.all([
+  fetch('map.json').then(r => r.json()), fetch('points.bin').then(r => r.arrayBuffer()),
+  new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'images.jpg'; })]).catch(e => { $('say').textContent = 'The map did not load. Reload the page to try again.'; throw e; });
+const N = about.points, T = about.test, F = N - T, K = about.steps.length;
+const label = new Uint8Array(data, 0, N), guess = new Uint8Array(data, N, T);
+const at = Array.from({length: K}, (_, k) => new Int16Array(data, N + T + k * N * 4, N * 2));
+const view = {x: 0, y: 0, zoom: 1};
+let time = still ? K - 1 : 0, playing = !still, picked = -1, dirty = true, w, h, ratio;
+
+const canvas = $('points'), gl = canvas.getContext('webgl', {alpha: false, antialias: false, preserveDrawingBuffer: true}), pen = $('names').getContext('2d');
+if (!gl) { $('say').textContent = 'This browser cannot draw the map: it has no WebGL.'; throw new Error('no WebGL'); }
+const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const program = gl.createProgram();
+gl.attachShader(program, shader(gl.VERTEX_SHADER, `
+attribute vec2 a, b; attribute vec3 colour; uniform float mixed, size; uniform vec2 centre, scale; varying vec3 c;
+void main() { vec2 p = mix(a, b, mixed) * 2.0; gl_Position = vec4((p - centre) * scale, 0.0, 1.0); gl_PointSize = size; c = colour; }`));
+gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `
+precision mediump float; varying vec3 c; uniform float light;
+void main() { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; float core = exp(-r * 14.0), halo = exp(-r * 3.0) * 0.12 * (1.0 - r); gl_FragColor = vec4(c * (core + halo) * light, 1.0); }`));
+gl.linkProgram(program); gl.useProgram(program); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+const u = n => gl.getUniformLocation(program, n), U = {mixed: u('mixed'), size: u('size'), centre: u('centre'), scale: u('scale'), light: u('light')}, A = ['a', 'b', 'colour'].map(n => gl.getAttribLocation(program, n));
+const buffer = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+const keys = at.map(buffer), tint = new Uint8Array(N * 3);
+for (let i = 0; i < N; i++) tint.set(about.classes[label[i]].colour, 3 * i);
+const tints = buffer(tint); A.forEach(i => gl.enableVertexAttribArray(i));
+gl.bindBuffer(gl.ARRAY_BUFFER, tints); gl.vertexAttribPointer(A[2], 3, gl.UNSIGNED_BYTE, true, 0, 0);
+
+function measure() {
+  ratio = Math.min(devicePixelRatio, 2); w = innerWidth; h = innerHeight;
+  for (const c of [canvas, $('names')]) { c.width = w * ratio; c.height = h * ratio; }
+  dirty = true;
+}
+// The map keeps clear of the title and the controls.
+const unit = () => Math.min(w * 0.46, (h - 210) * 0.5) * view.zoom, middle = () => h / 2 + 24;
+const where = i => { const k = Math.min(Math.floor(time), K - 2), t = ease(time - k), a = at[k], b = at[k + 1]; return [(a[2 * i] * (1 - t) + b[2 * i] * t) / 16383, (a[2 * i + 1] * (1 - t) + b[2 * i + 1] * t) / 16383]; };
+const screen = ([x, y]) => [w / 2 + (x - view.x) * unit(), middle() + (y - view.y) * unit()];
+const ease = t => t * t * (3 - 2 * t);
+
+// A name goes to the image with most of its kind around it.
+const places = about.classes.map((_, c) => { const ids = []; for (let i = 0; ids.length < 300; i++) if (label[i] === c) ids.push(i); let best = 0, most = -1; for (const i of ids) { let n = 0; for (const j of ids) { const dx = at[K - 1][2 * i] - at[K - 1][2 * j], dy = at[K - 1][2 * i + 1] - at[K - 1][2 * j + 1]; n += Math.exp(-(dx * dx + dy * dy) / 1.2e7); } if (n > most) { most = n; best = i; } } return best; });
+
+function draw() {
+  const k = Math.min(Math.floor(time), K - 2);
+  gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindBuffer(gl.ARRAY_BUFFER, keys[k]); gl.vertexAttribPointer(A[0], 2, gl.SHORT, true, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, keys[k + 1]); gl.vertexAttribPointer(A[1], 2, gl.SHORT, true, 0, 0);
+  const s = unit();
+  gl.uniform1f(U.mixed, ease(time - k)); gl.uniform1f(U.size, Math.min(6.5 * ratio * Math.max(1, Math.min(s / 420, 1.2)) * Math.sqrt(view.zoom), 40));
+  gl.uniform1f(U.light, Math.min(1, 0.42 + 0.0007 * s)); gl.uniform2f(U.scale, 2 * s / w, -2 * s / h);
+  gl.uniform2f(U.centre, view.x, view.y - (middle() - h / 2) / s);
+  gl.drawArrays(gl.POINTS, 0, N);
+
+  pen.setTransform(ratio, 0, 0, ratio, 0, 0); pen.clearRect(0, 0, w, h);
+  const seen = Math.min(1, Math.max(0, (time - 8.5) / 2)), size = w < 600 ? 14 : 19;
+  pen.font = `750 ${size}px Archivo`; pen.textAlign = 'center'; pen.lineJoin = 'round'; pen.lineWidth = 5; pen.globalAlpha = seen; pen.strokeStyle = '#000c'; pen.fillStyle = '#fff';
+  if (seen) places.forEach((i, c) => { const [x, y] = screen(where(i)); pen.strokeText(about.classes[c].name, x, y); pen.fillText(about.classes[c].name, x, y); });
+  pen.globalAlpha = 1;
+  if (picked >= 0) { const [x, y] = screen(where(picked)); pen.strokeStyle = '#fff'; pen.lineWidth = 2.5; pen.beginPath(); pen.arc(x, y, 10, 0, 7); pen.stroke(); }
+  const step = Math.round(about.steps[k] + (about.steps[k + 1] - about.steps[k]) * (time - k));
+  $('time').value = time / (K - 1) * 1000; document.querySelector('output').textContent = `step ${step}`;
+}
+
+const picture = $('card').querySelector('canvas').getContext('2d');
+function pick(px, py) {
+  let best = 30 * 30; picked = -1;
+  for (let i = F; i < N; i++) { const [x, y] = screen(where(i)), d = (x - px) ** 2 + (y - py) ** 2; if (d < best) { best = d; picked = i; } }
+  $('card').hidden = picked < 0; dirty = true;
+  if (picked < 0) return;
+  const t = picked - F, real = about.classes[label[picked]], said = about.classes[guess[t]].name, [r, g, b] = real.colour;
+  picture.drawImage(sheet, t % 100 * 28, Math.floor(t / 100) * 28, 28, 28, 0, 0, 28, 28);
+  const p = picture.getImageData(0, 0, 28, 28);
+  for (let i = 0; i < p.data.length; i += 4) { const v = p.data[i] / 255, l = Math.max(0, v - 0.6) / 0.4; [r, g, b].forEach((c, j) => p.data[i + j] = Math.min(1, v / 0.6) * c * (1 - l) + 255 * l); }
+  picture.putImageData(p, 0, 0);
+  $('card').querySelector('b').textContent = real.name;
+  const s = $('card').querySelector('span'); s.textContent = said === real.name ? 'The classifier agrees' : `The classifier said ${said}`; s.className = said === real.name ? '' : 'wrong';
+}
+
+// One finger or the mouse moves the map, two fingers or the wheel zoom it, a tap or hovering picks an image.
+const fingers = new Map(); let moved = 0, spread = 0;
+const zoomAt = (f, x, y) => { const z = Math.min(40, Math.max(0.7, view.zoom * f)), s = unit(); f = z / view.zoom; view.x += (x - w / 2) / s * (1 - 1 / f); view.y += (y - middle()) / s * (1 - 1 / f); view.zoom = z; dirty = true; };
+const board = canvas; $('names').style.pointerEvents = 'none';
+board.onpointerdown = e => { board.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); moved = fingers.size > 1 ? 99 : 0; spread = 0; };
+board.onpointermove = e => {
+  const old = fingers.get(e.pointerId);
+  if (!old) { if (e.pointerType === 'mouse' && !playing) pick(e.clientX, e.clientY); return; }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 1) { const dx = e.clientX - old[0], dy = e.clientY - old[1]; moved += Math.hypot(dx, dy); view.x -= dx / unit(); view.y -= dy / unit(); dirty = true; }
+  else { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) zoomAt(d / spread, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); spread = d; }
+};
+board.onpointerup = board.onpointercancel = e => { fingers.delete(e.pointerId); spread = 0; if (e.type === 'pointerup' && moved < 8) pick(e.clientX, e.clientY); };
+board.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
+$('time').oninput = e => { playing = false; time = e.target.value / 1000 * (K - 1); dirty = true; };
+$('play').onclick = () => { time = 0; playing = true; picked = -1; $('card').hidden = true; Object.assign(view, {x: 0, y: 0, zoom: 1}); };
+addEventListener('resize', measure);
+
+await document.fonts.load('750 19px Archivo');
+$('say').innerHTML = `Each dot is a photo of clothing. Tap one to see it, pinch or scroll to zoom. <a href="https://github.com/mikepapadim/tornadovm-cuda-stack">Computed by a Java program on a GPU</a>, replayed here.`;
+document.querySelector('footer').hidden = false; measure();
+let before = 0;
+(function loop(now) {
+  if (playing) { time = Math.min(K - 1, time + Math.min(50, now - before || 0) / 1000 * (time < 6 ? 2.4 : 1.7)); dirty = true; if (time === K - 1) playing = false; }
+  before = now;
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(loop);
+})(0);
+window.map = {seek: t => { playing = false; time = t; dirty = true; }, pick, zoomAt};
+document.body.dataset.ready = 'yes';
+</script>
+</body>
+</html>

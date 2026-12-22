@@ -1,6 +1,7 @@
 // Screenshots a running demo in headless Chrome and fails on console errors or sideways scrolling.
 //   node tools/shot.mjs <url> <out.png> [script to run once loaded] [expression to wait for] [settle ms]
 // SHOT_THEN='...' runs a shell command once the page has loaded, for example to stop the server.
+// SHOT_READY='expression' waits for it before the script runs.
 // SHOT_WIDTH=390 gives a phone-width page. Needs Node 22+ and google-chrome (or CHROME=...).
 import {execSync, spawn} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -41,6 +42,7 @@ try {
   await send('Page.navigate', {url});
   await sleep(1500);
   if (process.env.SHOT_THEN) execSync(process.env.SHOT_THEN, {stdio: 'inherit'});
+  for (let i = 0; process.env.SHOT_READY && i < 100 && !await evaluate(`Boolean(${process.env.SHOT_READY})`); i++) await sleep(200);
   await evaluate(`(async () => { ${script} })()`);
   const start = Date.now();
   let met = false;

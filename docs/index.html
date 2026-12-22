@@ -17,6 +17,7 @@ body { background: #000; color: #f4f1ea; font: 450 1.15rem/1.55 Archivo, sans-se
 video { display: block; width: 100%; max-height: 92vh; object-fit: contain; background: #000; }
 main { max-width: 62rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
 h1 { font-size: clamp(2.6rem, 8vw, 5.2rem); font-weight: 800; font-stretch: 85%; letter-spacing: -.025em; line-height: .98; text-wrap: balance; }
+.go { display: inline-block; background: #b6f03c; color: #000; font-weight: 700; text-decoration: none; padding: .7rem 1.2rem; border-radius: .5rem; }
 main > p { max-width: 42rem; margin-top: 1.25rem; color: #cbc7bd; }
 pre { margin: 2rem 0; padding: 1.1rem 1.3rem; background: #12110f; border-radius: .5rem; overflow-x: auto; font: 1rem/1.6 ui-monospace, monospace; }
 h2 { font-size: 1.9rem; font-weight: 750; font-stretch: 85%; margin: 3.5rem 0 1rem; }
@@ -35,7 +36,9 @@ cd tornadovm-cuda-stack
 ./demo.sh</pre>
 <p>You need Linux and an NVIDIA GPU with driver R580 or newer. <a href="https://github.com/mikepapadim/tornadovm-cuda-stack">Read the code and the measurements on GitHub.</a></p>
 <h2>70,000 images find their place</h2>
-<img src="galaxy.gif" alt="Coloured points move from noise into groups, one for each kind of clothing" loading="lazy">
+<a href="map/"><img src="galaxy.gif" alt="Coloured points move from noise into groups, one for each kind of clothing" loading="lazy"></a>
+<p><a class="go" href="map/">Explore the map in your browser</a></p>
+<p>It works on a phone and needs no GPU: the positions were computed by the Java program and are replayed.</p>
 <h2>Twenty parts of the stack, each one checked</h2>
 <img src="stack.gif" alt="Boxes named after CUDA libraries light up one by one" loading="lazy">
 </main>

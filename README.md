@@ -5,6 +5,8 @@
 A live demo of how much of NVIDIA's CUDA stack you can use from plain Java with [TornadoVM](https://github.com/beehive-lab/TornadoVM) 8.3.1.
 It has three scenes in one web page: a fluid, a map of 70,000 images, and a wall of 20 small tests that light up only when their result is right.
 
+**[Explore the map of 70,000 images in your browser](https://mikepapadim.github.io/tornadovm-cuda-stack/map/)**, also on a phone, no GPU needed.
+
 ## Run it
 
 You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, 8 GB of free disk space (5 GB after the install), and `git curl unzip g++ python3`.
@@ -22,9 +24,9 @@ On a remote machine, forward the port with `ssh -L 8080:localhost:8080 you@machi
 
 ## The scenes
 
-**1. Ink.** The words JAVA and CUDA are ink in a fluid of 2048 x 1024 cells. Stir it with the mouse. `A` shows the motion that one small least-squares solve per image patch recovers from the picture alone, `G` replays the frame as one CUDA graph.
+**1. Ink.** The words JAVA and CUDA are ink in a fluid of 2048 x 1024 cells. Stir it with the mouse, or type your own words and press `S` to save an 8-second clip to share. `A` shows the motion that one small least-squares solve per image patch recovers from the picture alone, `G` replays the frame as one CUDA graph.
 
-**2. Map of images.** 70,000 pictures of clothes start as noise and find their neighbours. This is exact t-SNE: in every step, every image pushes every other. Click an image to see its closest matches.
+**2. Map of images.** 70,000 pictures of clothes start as noise and find their neighbours. This is exact t-SNE: in every step, every image pushes every other. Click an image to see its closest matches. The [web version](https://mikepapadim.github.io/tornadovm-cuda-stack/map/) replays positions saved by `src/stack/Export.java`.
 
 ![70,000 images sort themselves into groups](docs/galaxy.gif)
 

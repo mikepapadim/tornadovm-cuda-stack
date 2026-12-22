@@ -4,7 +4,6 @@ import static stack.ink.InkKernels.*;
 import static uk.ac.manchester.tornado.api.enums.DataTransferMode.EVERY_EXECUTION;
 import static uk.ac.manchester.tornado.api.enums.DataTransferMode.FIRST_EXECUTION;
 
-import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -41,6 +40,7 @@ public final class Ink implements AutoCloseable {
     private final FloatArray noise = new FloatArray(2 * SW * SH), stir = new FloatArray(2 * SW * SH);
     private final FloatArray velocity = new FloatArray(2 * W * H);
     private final FloatArray ink = new FloatArray(3 * W * H);
+    private final String text;
     public final IntArray picture = new IntArray(W * H);
     public final FloatArray flow = new FloatArray(4 * PATCHES);
     private final FloatArray energy = new FloatArray(1);
@@ -54,11 +54,17 @@ public final class Ink implements AutoCloseable {
     private long frames;
 
     public Ink(boolean cudaGraph) throws Exception {
+        this(cudaGraph, "JAVA CUDA");
+    }
+
+    /** One or two words, separated by a space. */
+    public Ink(boolean cudaGraph, String text) throws Exception {
+        this.text = text;
         this.cudaGraph = cudaGraph;
         noise.init(0);
         stir.init(0);
         velocity.init(0);
-        FloatArray start = words(1.0f);
+        FloatArray start = words(text);
         for (int i = 0; i < ink.getSize(); i++) {
             ink.set(i, start.get(i));
         }
@@ -78,7 +84,7 @@ public final class Ink implements AutoCloseable {
     /** Everything that happens in one frame. */
     private TornadoExecutionPlan framePlan() {
         FloatArray pushed = new FloatArray(2 * W * H), spectrum = new FloatArray(2 * W * H), free = new FloatArray(2 * W * H);
-        FloatArray half = new FloatArray(3 * W * H), words = words(1.0f);
+        FloatArray half = new FloatArray(3 * W * H), words = words(text);
         Picture painter = new Picture();
         FloatArray before = new FloatArray(MW * MH), after = new FloatArray(MW * MH);
         FloatArray a = new FloatArray(PATCHES * 64 * 2), b = new FloatArray(PATCHES * 64);
@@ -224,36 +230,37 @@ public final class Ink implements AutoCloseable {
 
     // ------------------------------------------------------------------------------------ constants
 
-    /** JAVA in orange and CUDA in green, drawn with Java 2D. */
-    private static FloatArray words(float strength) {
+    /** The first word in orange and the second in green, or one word that runs from orange to green. Drawn with Java 2D. */
+    private static FloatArray words(String text) {
         FloatArray out = new FloatArray(3 * W * H);
         out.init(0);
         float[][][] colour = { { { 3.0f, 1.25f, 0.12f }, { 2.6f, 0.22f, 0.10f } }, // gold to red
                 { { 0.95f, 2.6f, 0.05f }, { 0.04f, 1.7f, 0.42f } } }; // lime to emerald
-        String[] text = { "JAVA", "CUDA" };
-        for (int t = 0; t < 2; t++) {
+        String[] word = text.strip().split("\\s+", 2);
+        for (int t = 0; t < word.length; t++) {
             BufferedImage image = new BufferedImage(W, H, BufferedImage.TYPE_BYTE_GRAY);
             Graphics2D g = image.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            var layout = new TextLayout(text[t], new Font(Font.SANS_SERIF, Font.BOLD, 400), g.getFontRenderContext());
+            var layout = new TextLayout(word[t], new Font(Font.SANS_SERIF, Font.BOLD, 400), g.getFontRenderContext());
             var box = layout.getBounds();
-            double scale = 860 / box.getWidth();
-            var place = AffineTransform.getTranslateInstance(W * (t == 0 ? 0.25 : 0.75), H * 0.5);
+            double scale = Math.min((word.length == 1 ? 1700 : 860) / box.getWidth(), 420 / box.getHeight());
+            var place = AffineTransform.getTranslateInstance(W * (word.length == 1 ? 0.5 : t == 0 ? 0.25 : 0.75), H * 0.5);
             place.scale(scale, scale);
             place.translate(-box.getCenterX(), -box.getCenterY());
-            g.setStroke(new BasicStroke(6));
             g.fill(layout.getOutline(place));
             g.dispose();
             byte[] pixels = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
+            double half = Math.max(60, box.getHeight() * scale * 0.5);
             for (int i = 0; i < W * H; i++) {
-                float ink = (pixels[i] & 255) / 255.0f * strength;
+                float ink = (pixels[i] & 255) / 255.0f;
                 if (ink > 0) {
                     // Each word shades from top to bottom and carries fine stripes, which the flow draws out into threads.
-                    double y = (i / W - H * 0.5) / 150, x = i % W;
+                    double y = (i / W - H * 0.5) / half, x = i % W;
                     double stripe = 0.62 + 0.38 * Math.sin(x * 0.23 + 2.2 * Math.sin(y * 2.4));
-                    double shade = Math.clamp(0.5 + 0.5 * y, 0, 1);
+                    double shade = Math.clamp(0.5 + 0.5 * y, 0, 1), green = word.length == 1 ? Math.clamp(x / W * 1.6 - 0.3, 0, 1) : t;
                     for (int c = 0; c < 3; c++) {
-                        out.set(c * W * H + i, (float) (ink * stripe * (colour[t][0][c] * (1 - shade) + colour[t][1][c] * shade)));
+                        double orange = colour[0][0][c] * (1 - shade) + colour[0][1][c] * shade, lime = colour[1][0][c] * (1 - shade) + colour[1][1][c] * shade;
+                        out.set(c * W * H + i, (float) (ink * stripe * (orange * (1 - green) + lime * green)));
                     }
                 }
             }

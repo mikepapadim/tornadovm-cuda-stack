@@ -369,6 +369,11 @@ public final class Galaxy implements AutoCloseable {
         return best;
     }
 
+    /** Where an image is on the map, in the units of t-SNE. */
+    public float[] position(int i) {
+        return new float[] { y.get(4 * i), y.get(4 * i + 1) };
+    }
+
     /** Where an image is drawn. */
     public double[] place(int i) {
         return new double[] { (y.get(4 * i) - centreX) * zoom + Picture.W * 0.5, (y.get(4 * i + 1) - centreY) * zoom + Picture.H * MIDDLE };
