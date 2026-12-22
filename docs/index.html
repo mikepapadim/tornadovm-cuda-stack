@@ -30,11 +30,11 @@ a { color: #b6f03c; } a:focus-visible { outline: 3px solid #fff; outline-offset:
 <main>
 <h1>The CUDA stack from Java</h1>
 <p>A fluid that spells its own name, a map that 70,000 images draw themselves, and 20 small tests that light up only when their result is right. All of it is plain Java with <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> 8.3.1. There is no C++ in the repository.</p>
-<pre>git clone https://github.com/mikepapadim/tornadovm-cuda-stack
-cd tornadovm-cuda-stack
-./setup.sh
-./demo.sh</pre>
-<p>You need Linux and an NVIDIA GPU with driver R580 or newer. <a href="https://github.com/mikepapadim/tornadovm-cuda-stack">Read the code and the measurements on GitHub.</a></p>
+<pre>jbang ink@mikepapadim/tornadovm-cuda-stack
+
+# no JBang yet?
+curl -Ls https://sh.jbang.dev | bash -s - ink@mikepapadim/tornadovm-cuda-stack</pre>
+<p>You need Linux and an NVIDIA GPU with driver R580 or newer. The first run downloads about 2.1 GB. <a href="https://github.com/mikepapadim/tornadovm-cuda-stack">Read the code and the measurements on GitHub.</a></p>
 <h2>70,000 images find their place</h2>
 <a href="map/"><img src="galaxy.gif" alt="Coloured points move from noise into groups, one for each kind of clothing" loading="lazy"></a>
 <p><a class="go" href="map/">Explore the map in your browser</a></p>

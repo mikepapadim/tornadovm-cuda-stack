@@ -9,7 +9,29 @@ It has three scenes in one web page: a fluid, a map of 70,000 images, and a wall
 
 ## Run it
 
-You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, 8 GB of free disk space (5 GB after the install), and `git curl unzip g++ python3`.
+You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, and `curl tar unzip g++ python3`. Java comes with it.
+
+**One command for each scene**, with [JBang](https://www.jbang.dev) and no clone:
+
+| Command | What you see |
+|---|---|
+| `jbang ink@mikepapadim/tornadovm-cuda-stack` | JAVA and CUDA dissolve in a fluid |
+| `jbang ink@mikepapadim/tornadovm-cuda-stack HELLO GTC` | the same with your own words |
+| `jbang images@mikepapadim/tornadovm-cuda-stack` | 70,000 images sort themselves into groups |
+| `jbang stack@mikepapadim/tornadovm-cuda-stack` | 20 parts of the CUDA stack, each one checked |
+| `jbang check@mikepapadim/tornadovm-cuda-stack` | the same 20 checks in the terminal, no browser |
+
+No JBang? This runs it without installing it first:
+
+```bash
+curl -Ls https://sh.jbang.dev | bash -s - ink@mikepapadim/tornadovm-cuda-stack
+```
+
+The page opens by itself. JBang asks once if you trust the source.
+The first run downloads about 2.1 GB for `ink` and 3 GB for the others, and the scenes share it. After that a scene starts in under 10 seconds.
+Everything is in `~/.cache/tornadovm-cuda-stack`; delete that folder to remove it. Set `CUDA_STACK_HOME` to use another place.
+
+**Or clone it**, to read and change the code:
 
 ```bash
 git clone https://github.com/mikepapadim/tornadovm-cuda-stack
@@ -18,7 +40,7 @@ cd tornadovm-cuda-stack
 ./demo.sh      # then open http://localhost:8080
 ```
 
-`./setup.sh --core` leaves out cuDF, cuVS and the image scene. `./check.sh` runs the 20 tests on the terminal, without a browser.
+The install takes 5 GB on disk, and 8 GB while it runs. `./setup.sh --core` leaves out cuDF, cuVS and the image scene. `./check.sh` runs the 20 tests on the terminal, without a browser.
 
 On a remote machine, forward the port with `ssh -L 8080:localhost:8080 you@machine` and open `http://localhost:8080/?jpeg=1`.
 
