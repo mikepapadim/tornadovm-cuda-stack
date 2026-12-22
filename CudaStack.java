@@ -38,7 +38,7 @@ public class CudaStack {
         }
         Path home = home();
         update(home);
-        // The fluid does not need cuDF, cuVS, NCCL and cuRAND.
+        // The fluid does not need cuDF, cuVS and NCCL.
         List<String> setup = new ArrayList<>(List.of("./setup.sh", "--quiet"));
         if (scene.equals("ink")) {
             setup.add("--ink");
