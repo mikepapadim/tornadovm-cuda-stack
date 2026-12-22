@@ -1,0 +1,8 @@
+2026-12-22
+name, driver_version, clocks.max.sm [MHz], power.limit [W]
+NVIDIA GB10, 580.173.02, 3003 MHz, [N/A]
+TornadoVM 8.3.1, openjdk version "25.0.5.1" 2026-11-17 LTS
+Build cuda_13.5.r13.5/compiler.39514324_0
+NVIDIA Nsight Systems version 2025.3.2.474-253236389321v0
+NVRTC 13.0.88
+Other programs holding GPU memory at the start (idle): 0

@@ -9,7 +9,7 @@ It has three scenes in one web page: a fluid, a map of 70,000 images, and a wall
 
 ## Run it
 
-You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, and `curl tar unzip g++ python3`. Java comes with it.
+You need Linux x86_64 or aarch64 (SBSA), an NVIDIA GPU with driver R580 or newer (the Images scene uses cuDF and CUTLASS, which embed PTX 9.3/9.4 and need R610/R615 or newer), and `curl tar unzip g++ python3`. Java comes with it.
 
 **One command for each scene**, with [JBang](https://www.jbang.dev) and no clone:
 
@@ -99,6 +99,8 @@ RTX 4090, driver 610.57, idle machine. Raw output is in [`results/rtx-4090`](res
 | Images: attention from 10,000 images to 60,000, CUDA Tile kernel in Java | 2.76 ms |
 
 All 20 tests also pass on an RTX 5060 Ti and an L4 with driver R595, there with NCCL across both cards ([`results/rtx-5060-ti-and-l4`](results/rtx-5060-ti-and-l4)).
+
+On a DGX Spark (NVIDIA GB10, `linux-aarch64`, driver `580.173.02`), 18 of 20 tests pass and Ink runs in 2.86 ms per frame (2.46 ms as a CUDA graph; [`results/gb10-spark`](results/gb10-spark)). cuDF fails explicitly with unsupported PTX toolchain (`libcudf_cu13-26.8.1` embeds PTX `.version 9.3`, which requires R610+). CUTLASS fails with `Error Internal` (`libtornado-cutlass.so` embeds PTX `.version 9.4`, `sm_80`, likely the same driver mismatch pending a newer-driver run).
 
 Frame times are medians of wall-clock time in Java. Kernel times are medians from Nsight Systems.
 The first start takes longer, because it compiles all kernels.
