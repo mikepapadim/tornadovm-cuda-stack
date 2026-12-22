@@ -9,7 +9,9 @@ It has three scenes in one web page: a fluid, a map of 70,000 images, and a wall
 
 ## Run it
 
-You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, and `curl tar unzip g++ python3`. Java comes with it.
+You need Linux x86_64, an NVIDIA GPU with driver R580 or newer, and `curl tar unzip g++ python3` (or macOS Apple Silicon with `curl tar python3` for the portable Metal cells only; CUDA-only cells report `not installed` and no CUDA wheels are downloaded). Java comes with it.
+
+On macOS Apple Silicon, clone the repo and run `./setup.sh && ./check.sh`, or `./demo.sh` to open the checked stack view (`/?scene=map`). The Ink and Images scenes require CUDA.
 
 **One command for each scene**, with [JBang](https://www.jbang.dev) and no clone:
 
@@ -99,6 +101,8 @@ RTX 4090, driver 610.57, idle machine. Raw output is in [`results/rtx-4090`](res
 | Images: attention from 10,000 images to 60,000, CUDA Tile kernel in Java | 2.76 ms |
 
 All 20 tests also pass on an RTX 5060 Ti and an L4 with driver R595, there with NCCL across both cards ([`results/rtx-5060-ti-and-l4`](results/rtx-5060-ti-and-l4)).
+
+On Apple Silicon macOS (Apple M2, macOS 26.6.2, TornadoVM 8.3.1 Metal), the 2 backend-neutral cells (`KernelContext` and `Concurrent streams`, verifying identical output across sequential and intra-plan concurrent execution) pass with `-Dtornado.recover.bailout=False` and the 18 CUDA-only cells report `not installed` ([`results/apple-silicon-metal`](results/apple-silicon-metal)).
 
 Frame times are medians of wall-clock time in Java. Kernel times are medians from Nsight Systems.
 The first start takes longer, because it compiles all kernels.

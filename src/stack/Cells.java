@@ -19,6 +19,7 @@ import uk.ac.manchester.tornado.api.TornadoBackend;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.MMAShape;
+import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.math.TornadoMath;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntimeProvider;
 import uk.ac.manchester.tornado.api.tile.DType;
@@ -74,28 +75,32 @@ public final class Cells {
     private Cells() {
     }
 
+    static boolean isCuda() {
+        return TornadoRuntimeProvider.getTornadoRuntime().getDefaultDevice().getTornadoVMBackend() == TornadoVMBackendType.CUDA;
+    }
+
     public static List<Cell> all() {
         return List.of( //
                 new Cell("kc", "KernelContext", JAVA, "threads, shared memory and barriers", () -> true, Cells::blockSums), //
-                new Cell("mma", "Tensor cores", JAVA, "FP16 GEMM on mma.sync", () -> true, Cells::tensorCores), //
-                new Cell("dp", "Device launch", JAVA, "a kernel that launches kernels", () -> true, Cells::deviceLaunch), //
-                new Cell("tile", "CUDA Tile", TILE, "GEMM over tiles, no threads named", () -> true, Cells::tileGemm), //
-                new Cell("solverdx", "cuSolverDx", TILE, "Cholesky solve inside a tile kernel", Cells::mathDx, Cells::solverDx), //
-                new Cell("blasdx", "cuBLASDx", TILE, "triangular solve inside a tile kernel", Cells::mathDx, Cells::blasDx), //
-                new Cell("fftdx", "cuFFTDx", TILE, "FFT convolution inside a tile kernel", Cells::mathDx, Cells::fftDx), //
-                new Cell("blas", "cuBLAS", LIBRARY, "SGEMM", CuBlasLibraryProvider::isAvailable, Cells::blas), //
-                new Cell("blaslt", "cuBLASLt", LIBRARY, "GEMM with bias and GELU fused", CuBlasLibraryProvider::isAvailable, Cells::blasLt), //
-                new Cell("fft", "cuFFT", LIBRARY, "2D complex FFT", CuFftLibraryProvider::isAvailable, Cells::fft), //
-                new Cell("conv", "cuDNN", LIBRARY, "2D convolution", CuDnnLibraryProvider::isAvailable, Cells::conv), //
-                new Cell("sdpa", "Flash attention", LIBRARY, "cuDNN fused attention, FP16", CuDnnLibraryProvider::isAvailable, Cells::attention), //
-                new Cell("rand", "cuRAND", LIBRARY, "normal random numbers", CuRandLibraryProvider::isAvailable, Cells::rand), //
-                new Cell("sparse", "cuSPARSE", LIBRARY, "CSR matrix times vector", CusparseLibraryProvider::isAvailable, Cells::sparse), //
-                new Cell("cutlass", "CUTLASS", LIBRARY, "FP16 GEMM on tensor cores", () -> true, Cells::cutlass), //
-                new Cell("cudf", "cuDF", LIBRARY, "Parquet write, read and group-by", CudfLibraryProvider::isAvailable, Cells::cudf), //
-                new Cell("cuvs", "cuVS", LIBRARY, "exact nearest neighbours", CuVS::isAvailable, Cells::cuvs), //
-                new Cell("nccl", "NCCL", LIBRARY, "all-reduce across GPUs", NcclLibraryProvider::isAvailable, Cells::nccl), //
-                new Cell("graph", "CUDA graphs", RUNTIME, "record once, replay in one launch", () -> true, Cells::cudaGraph), //
-                new Cell("streams", "CUDA streams", RUNTIME, "independent tasks run side by side", () -> true, Cells::streams));
+                new Cell("mma", "Tensor cores", JAVA, "FP16 GEMM on mma.sync", Cells::isCuda, Cells::tensorCores), //
+                new Cell("dp", "Device launch", JAVA, "a kernel that launches kernels", Cells::isCuda, Cells::deviceLaunch), //
+                new Cell("tile", "CUDA Tile", TILE, "GEMM over tiles, no threads named", Cells::isCuda, Cells::tileGemm), //
+                new Cell("solverdx", "cuSolverDx", TILE, "Cholesky solve inside a tile kernel", () -> isCuda() && mathDx(), Cells::solverDx), //
+                new Cell("blasdx", "cuBLASDx", TILE, "triangular solve inside a tile kernel", () -> isCuda() && mathDx(), Cells::blasDx), //
+                new Cell("fftdx", "cuFFTDx", TILE, "FFT convolution inside a tile kernel", () -> isCuda() && mathDx(), Cells::fftDx), //
+                new Cell("blas", "cuBLAS", LIBRARY, "SGEMM", () -> isCuda() && CuBlasLibraryProvider.isAvailable(), Cells::blas), //
+                new Cell("blaslt", "cuBLASLt", LIBRARY, "GEMM with bias and GELU fused", () -> isCuda() && CuBlasLibraryProvider.isAvailable(), Cells::blasLt), //
+                new Cell("fft", "cuFFT", LIBRARY, "2D complex FFT", () -> isCuda() && CuFftLibraryProvider.isAvailable(), Cells::fft), //
+                new Cell("conv", "cuDNN", LIBRARY, "2D convolution", () -> isCuda() && CuDnnLibraryProvider.isAvailable(), Cells::conv), //
+                new Cell("sdpa", "Flash attention", LIBRARY, "cuDNN fused attention, FP16", () -> isCuda() && CuDnnLibraryProvider.isAvailable(), Cells::attention), //
+                new Cell("rand", "cuRAND", LIBRARY, "normal random numbers", () -> isCuda() && CuRandLibraryProvider.isAvailable(), Cells::rand), //
+                new Cell("sparse", "cuSPARSE", LIBRARY, "CSR matrix times vector", () -> isCuda() && CusparseLibraryProvider.isAvailable(), Cells::sparse), //
+                new Cell("cutlass", "CUTLASS", LIBRARY, "FP16 GEMM on tensor cores", Cells::isCuda, Cells::cutlass), //
+                new Cell("cudf", "cuDF", LIBRARY, "Parquet write, read and group-by", () -> isCuda() && CudfLibraryProvider.isAvailable(), Cells::cudf), //
+                new Cell("cuvs", "cuVS", LIBRARY, "exact nearest neighbours", () -> isCuda() && CuVS.isAvailable(), Cells::cuvs), //
+                new Cell("nccl", "NCCL", LIBRARY, "all-reduce across GPUs", () -> isCuda() && NcclLibraryProvider.isAvailable(), Cells::nccl), //
+                new Cell("graph", "CUDA graphs", RUNTIME, "record once, replay in one launch", Cells::isCuda, Cells::cudaGraph), //
+                new Cell("streams", isCuda() ? "CUDA streams" : "Concurrent streams", isCuda() ? RUNTIME : "Runtime", "independent tasks run side by side", () -> true, Cells::streams));
     }
 
     private static boolean mathDx() {
@@ -632,7 +637,8 @@ public final class Cells {
             results[mode] = floats(out[tasks - 1]);
         }
         Cell.require(Arrays.equals(results[0], results[1]), "same result on one stream and on several");
-        return new Shown(micros[1], "4 kernels: %.0f us on one stream, %.0f us on several".formatted(micros[0], micros[1]));
+        return new Shown(micros[1], isCuda() ? "4 kernels: %.0f us on one stream, %.0f us on several".formatted(micros[0], micros[1])
+                : "4 kernels (same result): %.0f us sequential, %.0f us intra-plan concurrent".formatted(micros[0], micros[1]));
     }
 
     private static double medianMicros(TornadoExecutionPlan plan, int runs) throws Exception {
