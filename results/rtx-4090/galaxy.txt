@@ -1,0 +1,11 @@
+prepared in 7.4 s: {pca.centre=798.016, pca.gram=519.877, pca.orthogonalise=465.92, pca.multiply=10331.375, pca.factor=376.768, pca.half=61.44, pca.random=1507.925, pca.embed=257.508, pca.covariance=36912.25, pca.unpack=338.944, graph.neighbours=97214.809, graph.merge=30331.689, graph.weights=499.712, sort.order=4100.678, attention.vote=2784.224, clusters.assign=1703.879, clusters.kmeans=16670.694, clusters.count=1266.033, clusters.pair=20.48}
+components keep 0.881 of the variance, |BtB - I| 3.6e-07, 4996994 edges, attention accuracy 0.8597, cluster purity 0.555
+step 2: KL 8.138
+step 200: KL 6.098
+step 400: KL 3.368
+step 600: KL 2.978
+step 800: KL 2.815
+step 1000: KL 2.717
+nearest on the map has the same class: 0.846
+{map.loss=63.634, map.total=24.862000000000002, map.expose=16.384, map.push=14423.04, map.shine=95.232, map.glow=344.962, map.grade=19.456, map.move=13.312000000000001, map.gather=499.319, map.pull=198.656, map.darken=15.072, map.shrink=9.92}
+CUDA graph false: median 17.39 ms per frame

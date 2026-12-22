@@ -1,0 +1,5 @@
+/work/
+/build/
+/recordings/
+*.log
+!/results/**/*.log

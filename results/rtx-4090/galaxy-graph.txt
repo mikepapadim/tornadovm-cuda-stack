@@ -1,0 +1,11 @@
+prepared in 2.3 s: {pca.centre=748.544, pca.gram=558.323, pca.orthogonalise=555.296, pca.multiply=10403.729000000001, pca.factor=392.12500000000006, pca.half=17.408, pca.random=1544.831, pca.embed=219.504, pca.covariance=37314.928, pca.unpack=344.128, graph.neighbours=86382.034, graph.merge=29901.008, graph.weights=501.887, sort.order=4300.267, attention.vote=2777.92, clusters.assign=2010.685, clusters.kmeans=16933.283, clusters.count=1589.254, clusters.pair=18.432}
+components keep 0.881 of the variance, |BtB - I| 3.6e-07, 4996994 edges, attention accuracy 0.8597, cluster purity 0.555
+step 2: KL 8.138
+step 200: KL 6.097
+step 400: KL 3.368
+step 600: KL 2.978
+step 800: KL 2.815
+step 1000: KL 2.717
+nearest on the map has the same class: 0.841
+{}
+CUDA graph true: median 16.88 ms per frame

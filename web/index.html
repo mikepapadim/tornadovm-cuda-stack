@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The CUDA stack from Java</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="picture" width="2048" height="1024" aria-label="Live picture from the GPU"></canvas>
+  <canvas id="overlay" width="2048" height="1024"></canvas>
+
+  <header>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+  </header>
+  <div id="meter"><b id="big"></b><span id="small"></span></div>
+  <aside id="found" hidden></aside>
+
+  <section id="map" hidden>
+    <div id="cells"></div>
+    <div id="code" hidden><header><b></b><span></span><button aria-label="Close">Close</button></header><pre></pre></div>
+  </section>
+
+  <ol id="pipeline"></ol>
+</main>
+<nav>
+  <button data-scene="ink">1 Ink</button><button data-scene="galaxy">2 Map of images</button><button data-scene="map">3 The stack</button>
+  <span id="tools"></span>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

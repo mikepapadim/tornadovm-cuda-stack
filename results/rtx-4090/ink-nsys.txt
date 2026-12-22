@@ -1,0 +1,24 @@
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)   Med (ns)   Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  ---------  ---------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
+     41.4      153,723,750        600  256,206.3  256,129.0   254,880   258,017        601.8  void implicit_convolve_sgemm<float, float, int, (int)128, (int)5, (int)5, (int)3, (int)3, (int)3, (…
+     25.3       94,201,690      1,200   78,501.4   80,192.0    68,672    91,296      8,580.2  InkKernels_moveInk                                                                                  
+      5.6       20,790,298      1,200   17,325.2   17,360.0     7,008    28,480     10,218.9  InkKernels_brightness                                                                               
+      5.3       19,719,731        600   32,866.2   32,864.0    31,328    34,816        233.9  InkKernels_moveVelocity                                                                             
+      5.2       19,502,315      1,208   16,144.3   16,064.0    15,712    28,160        975.9  void regular_fft<(unsigned int)1024, EPT<(unsigned int)16>, (unsigned int)8, (unsigned int)2, (padd…
+      5.2       19,356,455        600   32,260.8   32,192.5    31,776    33,824        306.4  InkKernels_project                                                                                  
+      4.5       16,769,630      1,208   13,882.1   13,888.0    12,864    15,168        463.1  void vector_fft<(unsigned int)2048, EPT<(unsigned int)16>, (unsigned int)2, (unsigned int)5, (paddi…
+      2.8       10,420,431        600   17,367.4   17,344.0    17,184    18,112         90.8  Picture_grade                                                                                       
+      1.2        4,494,213        600    7,490.4    7,488.0     7,264     7,936         97.7  Picture_shrink                                                                                      
+      1.2        4,373,087        600    7,288.5    7,296.0     7,232     7,361         23.1  InkKernels_motion                                                                                   
+      0.9        3,517,157        600    5,861.9    5,856.0     5,759     6,048         29.6  void dot_kernel<float, (int)128, (int)0, cublasDotParams<cublasGemvTensor<const float>, cublasGemvT…
+      0.3        1,294,440        600    2,157.4    2,144.0     2,016     2,368         54.2  InkKernels_equations                                                                                
+      0.3        1,232,573        600    2,054.3    2,048.0     2,015     2,081         16.4  void reduce_1Block_kernel<float, (int)128, (int)7, cublasGemvTensorStridedBatched<float>, cublasGem…
+      0.3          940,619        600    1,567.7    1,568.0     1,503     1,792         44.7  pseudo_random_sequence_generator                                                                    
+      0.2          841,249        600    1,402.1    1,408.0     1,088     1,568         32.5  InkKernels_smoothNoise                                                                              
+      0.1          198,465          8   24,808.1   24,736.0    24,576    25,345        251.5  InkKernels_divergence                                                                               
+      0.0          160,577         32    5,018.0    4,880.0     3,360     7,264      1,672.7  void nrm2_kernel<float, float, float, (int)1, (int)0, (int)128>(cublasNrm2Params<int, T1, T2>)      
+      0.0           92,576          1   92,576.0   92,576.0    92,576    92,576          0.0  void generate_seed_pseudo<rng_config<curandStateXORWOW, (curand_distribution_t)0, (curandOrdering)1…
+

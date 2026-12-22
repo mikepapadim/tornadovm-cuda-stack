@@ -1,0 +1,21 @@
+PASS  KernelContext           72.1 us  max error 1.4e-06 vs host sums
+PASS  Tensor cores            72.6 us  max error 1.2e-05 vs host GEMM
+PASS  Device launch          313.9 us  256 child kernels, every entry exact
+PASS  CUDA Tile               46.3 us  max error 1.2e-05 vs host GEMM
+PASS  cuSolverDx              96.9 us  max error 6.8e-07 vs 4,096 known solutions
+PASS  cuBLASDx                34.1 us  max error 3.8e-07 vs 4,096 known solutions
+PASS  cuFFTDx                 30.4 us  max error 2.9e-07 vs direct convolution
+PASS  cuBLAS                  51.7 us  max error 2.8e-06 vs host GEMM
+PASS  cuBLASLt                39.8 us  max error 5.8e-06 vs host GEMM + GELU
+PASS  cuFFT                   31.2 us  max error 2.3e-08 vs one plane wave, one peak
+PASS  cuDNN                   78.2 us  max error 8.6e-07 vs direct convolution
+PASS  Flash attention         30.7 us  max error 3.8e-05 vs host attention
+PASS  cuRAND                  27.3 us  1M samples: mean 0.0003, deviation 0.9991
+PASS  cuSPARSE                63.8 us  max error 4.8e-07 vs host product, 1.3M entries
+PASS  CUTLASS                 25.6 us  max error 3.4e-03 vs host GEMM
+PASS  cuDF                   382.0 us  262k rows through Parquet, 1,000 sums exact
+PASS  cuVS                   345.4 us  all 320 neighbours match an exact search
+PASS  NCCL                   327.0 us  1 rank (one GPU here), 1M sums exact, whole step timed
+PASS  CUDA graphs             32.6 us  16 kernels: 185 us one by one, 33 us as a graph
+PASS  CUDA streams           716.4 us  4 kernels: 2372 us on one stream, 716 us on several
+20 passed, 0 failed, 0 not installed

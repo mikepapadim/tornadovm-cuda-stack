@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The CUDA stack from Java</title>
+<meta name="description" content="A live demo of NVIDIA's CUDA stack used from plain Java with TornadoVM 8.3.1.">
+<meta property="og:title" content="The CUDA stack from Java">
+<meta property="og:description" content="A fluid, a map of 70,000 images, and 20 checked tests. No C++.">
+<meta property="og:image" content="https://mikepapadim.github.io/tornadovm-cuda-stack/social-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #000; color: #f4f1ea; font: 450 1.15rem/1.55 Archivo, sans-serif; }
+video { display: block; width: 100%; max-height: 92vh; object-fit: contain; background: #000; }
+main { max-width: 62rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+h1 { font-size: clamp(2.6rem, 8vw, 5.2rem); font-weight: 800; font-stretch: 85%; letter-spacing: -.025em; line-height: .98; text-wrap: balance; }
+main > p { max-width: 42rem; margin-top: 1.25rem; color: #cbc7bd; }
+pre { margin: 2rem 0; padding: 1.1rem 1.3rem; background: #12110f; border-radius: .5rem; overflow-x: auto; font: 1rem/1.6 ui-monospace, monospace; }
+h2 { font-size: 1.9rem; font-weight: 750; font-stretch: 85%; margin: 3.5rem 0 1rem; }
+img { width: 100%; height: auto; display: block; border-radius: .4rem; }
+a { color: #b6f03c; } a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<video src="stack.mp4" poster="poster.png" autoplay muted loop playsinline controls></video>
+<main>
+<h1>The CUDA stack from Java</h1>
+<p>A fluid that spells its own name, a map that 70,000 images draw themselves, and 20 small tests that light up only when their result is right. All of it is plain Java with <a href="https://github.com/beehive-lab/TornadoVM">TornadoVM</a> 8.3.1. There is no C++ in the repository.</p>
+<pre>git clone https://github.com/mikepapadim/tornadovm-cuda-stack
+cd tornadovm-cuda-stack
+./setup.sh
+./demo.sh</pre>
+<p>You need Linux and an NVIDIA GPU with driver R580 or newer. <a href="https://github.com/mikepapadim/tornadovm-cuda-stack">Read the code and the measurements on GitHub.</a></p>
+<h2>70,000 images find their place</h2>
+<img src="galaxy.gif" alt="Coloured points move from noise into groups, one for each kind of clothing" loading="lazy">
+<h2>Twenty parts of the stack, each one checked</h2>
+<img src="stack.gif" alt="Boxes named after CUDA libraries light up one by one" loading="lazy">
+</main>
+</body>
+</html>

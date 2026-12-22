@@ -1,0 +1,10 @@
+frame 75: divergence 2.86e-05, motion agreement 0.893
+frame 150: divergence 3.15e-05, motion agreement 0.689
+frame 225: divergence 3.10e-05, motion agreement 0.989
+frame 300: divergence 3.39e-05, motion agreement 0.977
+frame 375: divergence 3.42e-05, motion agreement 0.857
+frame 450: divergence 3.62e-05, motion agreement 0.888
+frame 525: divergence 3.52e-05, motion agreement 0.855
+frame 600: divergence 3.56e-05, motion agreement 0.921
+{ink.grade=18.432, ink.after=9.216, ink.motion=9.216, ink.energy=16.622, ink.ink1=71.488, ink.ifft=35.147, ink.equations=4.096, ink.project=33.664, ink.ink2=84.928, ink.glow=318.738, ink.fft=37.956, ink.before=29.696, ink.push=33.76, ink.shrink=9.216}
+CUDA graph false: median 1.48 ms per frame
