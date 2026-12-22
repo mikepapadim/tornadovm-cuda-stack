@@ -1,0 +1,29 @@
+NVIDIA's MathDx Tile 0.5.0 C++ samples and the same kernels in Java (TornadoVM 8.3.1).
+RTX 4090, both sides timed by Nsight Systems, in turn. 2026-12-22
+C++: nvcc 13.5 -O3 -std=c++20 -arch=native --enable-tile. Java kernels: github.com/mikepapadim/tornadovm-mathdx-tile-demo
+Round 1 is not used: another program was on the GPU (62 % busy). Rounds 2 and 3 had the GPU to themselves.
+
+== round 1
+GPU before: 62 %, 990 MiB, 2520 MHz
+median     97,761.5 ns  runs   4  normal_equations_kernel(float
+median     92,353.0 ns  runs   4  householder_kernel(float
+median    103,617.0 ns  runs  21  Act1LeastSquares_normalEquations
+median     86,017.0 ns  runs  21  Act1LeastSquares_householder
+median 31,338,503.5 ns  runs   4  blocked_potrf_kernel(double
+median 26,409,629.5 ns  runs   6  Act2BlockedCholesky_blockedPotrf
+== round 2
+GPU before: 0 %, 20 MiB, 2520 MHz
+median     97,217.5 ns  runs   4  normal_equations_kernel(float
+median     87,153.5 ns  runs   4  householder_kernel(float
+median     93,793.0 ns  runs  21  Act1LeastSquares_normalEquations
+median     80,674.0 ns  runs  21  Act1LeastSquares_householder
+median 27,243,199.0 ns  runs   4  blocked_potrf_kernel(double
+median 26,403,660.0 ns  runs   6  Act2BlockedCholesky_blockedPotrf
+== round 3
+GPU before: 0 %, 20 MiB, 2520 MHz
+median     97,250.0 ns  runs   4  normal_equations_kernel(float
+median     87,297.5 ns  runs   4  householder_kernel(float
+median     93,761.0 ns  runs  21  Act1LeastSquares_normalEquations
+median     80,674.0 ns  runs  21  Act1LeastSquares_householder
+median 27,268,088.0 ns  runs   4  blocked_potrf_kernel(double
+median 26,404,067.0 ns  runs   6  Act2BlockedCholesky_blockedPotrf

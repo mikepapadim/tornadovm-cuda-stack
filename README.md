@@ -83,7 +83,18 @@ The first start takes longer, because it compiles all kernels.
 
 Attention gets 86.0 % of the 10,000 test images right. It is a nearest-neighbour vote with no training, not a competitive classifier.
 
-<!-- race -->
+### Next to NVIDIA's C++
+
+The same MathDx Tile kernels, once as NVIDIA's own C++ samples and once in Java. Both were timed by Nsight Systems, in turn.
+
+| Kernel | C++ sample | Java |
+|---|---:|---:|
+| Least squares, normal equations: 10,000 x (100 x 8) | 97.2 µs | 93.8 µs |
+| Least squares, Householder QR: 10,000 x (100 x 8) | 87.2 µs | 80.7 µs |
+| Blocked Cholesky, FP64: 400 x (512 x 512) | 27.3 ms | 26.4 ms |
+
+This does not make Java faster than C++. Both end up in NVIDIA's Tile compiler and call the same MathDx routines, so the point is that writing the kernel in Java costs nothing here.
+Raw output is in [`cpp-comparison.txt`](results/rtx-4090/cpp-comparison.txt). The Java kernels are in [tornadovm-mathdx-tile-demo](https://github.com/mikepapadim/tornadovm-mathdx-tile-demo).
 
 ## How the answers are checked
 
