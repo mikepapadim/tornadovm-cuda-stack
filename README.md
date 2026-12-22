@@ -87,13 +87,17 @@ Attention gets 86.0 % of the 10,000 test images right. It is a nearest-neighbour
 
 The same MathDx Tile kernels, once as NVIDIA's own C++ samples and once in Java. Both were timed by Nsight Systems, in turn.
 
-| Kernel | C++ sample | Java |
-|---|---:|---:|
-| Least squares, normal equations: 10,000 x (100 x 8) | 97.2 µs | 93.8 µs |
-| Least squares, Householder QR: 10,000 x (100 x 8) | 87.2 µs | 80.7 µs |
-| Blocked Cholesky, FP64: 400 x (512 x 512) | 27.3 ms | 26.4 ms |
+| Kernel | C++ sample | Java | C++ with the alignment hint |
+|---|---:|---:|---:|
+| Least squares, normal equations: 10,000 x (100 x 8) | 97.2 µs | 93.8 µs | 92.1 µs |
+| Least squares, Householder QR: 10,000 x (100 x 8) | 87.2 µs | 80.7 µs | 79.9 µs |
+| Blocked Cholesky, FP64: 400 x (512 x 512) | 27.26 ms | 26.40 ms | 26.38 ms |
 
-This does not make Java faster than C++. Both end up in NVIDIA's Tile compiler and call the same MathDx routines, so the point is that writing the kernel in Java costs nothing here.
+**Java is not faster than C++ here.** The Java version is ahead of the sample because of one hint. TornadoVM tells the compiler that every array is aligned to 16 bytes, which is always true for its buffers, and the sample does not say so.
+With `ct::assume_aligned(pointer, 16_ic)` added to the C++, and nothing else, the C++ is slightly faster than Java in all three.
+Both use NVIDIA's Tile compiler and the same MathDx routines, so the result to take away is that writing these kernels in Java costs 2 % or less.
+One more difference: the C++ normal-equations kernel also stores a success code for each problem and the Java one does not. That is worth about 0.3 µs.
+
 Raw output is in [`cpp-comparison.txt`](results/rtx-4090/cpp-comparison.txt). The Java kernels are in [tornadovm-mathdx-tile-demo](https://github.com/mikepapadim/tornadovm-mathdx-tile-demo).
 
 ## How the answers are checked

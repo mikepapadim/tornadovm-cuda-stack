@@ -27,3 +27,63 @@ median     93,761.0 ns  runs  21  Act1LeastSquares_normalEquations
 median     80,674.0 ns  runs  21  Act1LeastSquares_householder
 median 27,268,088.0 ns  runs   4  blocked_potrf_kernel(double
 median 26,404,067.0 ns  runs   6  Act2BlockedCholesky_blockedPotrf
+
+Why the first comparison differs: NVIDIA's C++ samples with one change at a time, same compiler flags.
+  base        unchanged
+  noinfo      does not store the success code of each solve (the Java kernel for normal equations does not store it)
+  align       ct::assume_aligned(pointer, 16_ic) on every array, as TornadoVM generates
+  restrict    __restrict__ on every pointer, as TornadoVM generates
+  both        align and restrict
+  bothnoinfo  all three
+
+== round 1, GPU before: 0 %, 20 MiB
+reg_least_squares-base         normal_equations_kernel    median 97,155.0 ns
+reg_least_squares-base         householder_kernel         median 87,203.5 ns
+reg_least_squares-noinfo       normal_equations_kernel    median 96,819.0 ns
+reg_least_squares-noinfo       householder_kernel         median 87,219.0 ns
+reg_least_squares-align        normal_equations_kernel    median 92,163.0 ns
+reg_least_squares-align        householder_kernel         median 79,859.0 ns
+reg_least_squares-restrict     normal_equations_kernel    median 97,171.5 ns
+reg_least_squares-restrict     householder_kernel         median 87,267.0 ns
+reg_least_squares-both         normal_equations_kernel    median 92,019.0 ns
+reg_least_squares-both         householder_kernel         median 79,875.0 ns
+reg_least_squares-bothnoinfo   normal_equations_kernel    median 91,283.0 ns
+reg_least_squares-bothnoinfo   householder_kernel         median 79,939.0 ns
+blocked_potrf-base             blocked_potrf_kernel       median 27,260,182.0 ns
+blocked_potrf-align            blocked_potrf_kernel       median 26,381,053.0 ns
+blocked_potrf-restrict         blocked_potrf_kernel       median 27,263,697.0 ns
+blocked_potrf-both             blocked_potrf_kernel       median 26,382,951.0 ns
+== round 2, GPU before: 0 %, 20 MiB
+reg_least_squares-base         normal_equations_kernel    median 97,219.5 ns
+reg_least_squares-base         householder_kernel         median 87,123.0 ns
+reg_least_squares-noinfo       normal_equations_kernel    median 96,947.5 ns
+reg_least_squares-noinfo       householder_kernel         median 87,155.0 ns
+reg_least_squares-align        normal_equations_kernel    median 92,019.5 ns
+reg_least_squares-align        householder_kernel         median 79,891.0 ns
+reg_least_squares-restrict     normal_equations_kernel    median 97,267.5 ns
+reg_least_squares-restrict     householder_kernel         median 87,331.0 ns
+reg_least_squares-both         normal_equations_kernel    median 92,099.5 ns
+reg_least_squares-both         householder_kernel         median 79,843.0 ns
+reg_least_squares-bothnoinfo   normal_equations_kernel    median 91,171.5 ns
+reg_least_squares-bothnoinfo   householder_kernel         median 79,843.0 ns
+blocked_potrf-base             blocked_potrf_kernel       median 27,258,426.0 ns
+blocked_potrf-align            blocked_potrf_kernel       median 26,381,151.5 ns
+blocked_potrf-restrict         blocked_potrf_kernel       median 27,260,339.5 ns
+blocked_potrf-both             blocked_potrf_kernel       median 26,377,623.0 ns
+== round 3, GPU before: 0 %, 20 MiB
+reg_least_squares-base         normal_equations_kernel    median 97,108.0 ns
+reg_least_squares-base         householder_kernel         median 87,187.5 ns
+reg_least_squares-noinfo       normal_equations_kernel    median 96,883.5 ns
+reg_least_squares-noinfo       householder_kernel         median 87,155.5 ns
+reg_least_squares-align        normal_equations_kernel    median 92,099.5 ns
+reg_least_squares-align        householder_kernel         median 79,922.5 ns
+reg_least_squares-restrict     normal_equations_kernel    median 97,203.0 ns
+reg_least_squares-restrict     householder_kernel         median 87,235.5 ns
+reg_least_squares-both         normal_equations_kernel    median 92,147.5 ns
+reg_least_squares-both         householder_kernel         median 79,667.0 ns
+reg_least_squares-bothnoinfo   normal_equations_kernel    median 91,203.0 ns
+reg_least_squares-bothnoinfo   householder_kernel         median 79,715.0 ns
+blocked_potrf-base             blocked_potrf_kernel       median 27,261,338.5 ns
+blocked_potrf-align            blocked_potrf_kernel       median 26,381,518.0 ns
+blocked_potrf-restrict         blocked_potrf_kernel       median 27,261,715.0 ns
+blocked_potrf-both             blocked_potrf_kernel       median 26,382,118.0 ns
