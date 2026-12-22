@@ -34,13 +34,13 @@ Everything is in `~/.cache/tornadovm-cuda-stack`; delete that folder to remove i
 **Or clone it**, to read and change the code:
 
 ```bash
-git clone https://github.com/mikepapadim/tornadovm-cuda-stack
+git clone --depth 1 https://github.com/mikepapadim/tornadovm-cuda-stack
 cd tornadovm-cuda-stack
 ./setup.sh     # downloads about 3 GB into ./work, changes nothing else on the machine
 ./demo.sh      # then open http://localhost:8080
 ```
 
-The install takes 5 GB on disk, and 8 GB while it runs. `./setup.sh --core` leaves out cuDF, cuVS and the image scene. `./check.sh` runs the 20 tests on the terminal, without a browser.
+The install takes 5 GB on disk, and 8 GB while it runs. `./setup.sh --core` leaves out cuDF, cuVS and the image scene. `./check.sh` runs the 20 tests on the terminal, without a browser; `./check.sh fft cuvs` runs only those.
 
 On a remote machine, forward the port with `ssh -L 8080:localhost:8080 you@machine` and open `http://localhost:8080/?jpeg=1`.
 

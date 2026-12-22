@@ -7,8 +7,12 @@ import java.util.Set;
 public class Check {
 
     public static void main(String[] args) {
-        Set<String> only = Set.of(args);
-        List<Cell> cells = Cells.all().stream().filter(c -> only.isEmpty() || only.contains(c.id())).toList();
+        Set<String> only = Set.of(String.join(" ", args).toLowerCase().split("[ ,]+"));
+        List<Cell> cells = Cells.all().stream().filter(c -> only.contains("") || only.contains(c.id())).toList();
+        if (!only.contains("") && cells.size() < only.size()) {
+            System.err.println("There is no test with that name. Choose from: " + String.join(" ", Cells.all().stream().map(Cell::id).toList()));
+            System.exit(2);
+        }
         int failed = 0, missing = 0;
         for (Cell cell : cells) {
             Cell.Outcome o = cell.run();

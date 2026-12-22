@@ -69,11 +69,11 @@ public class CudaStack {
     }
 
     private static Path home() {
-        String own = System.getenv("CUDA_STACK_HOME"), cache = System.getenv("XDG_CACHE_HOME");
-        if (own != null) {
+        String own = System.getenv("CUDA_STACK_HOME"), cache = System.getenv("XDG_CACHE_HOME"), user = System.getenv("HOME");
+        if (own != null && !own.isBlank()) {
             return Path.of(own).toAbsolutePath();
         }
-        return (cache != null ? Path.of(cache) : Path.of(System.getProperty("user.home"), ".cache")).resolve("tornadovm-cuda-stack");
+        return (cache != null ? Path.of(cache) : Path.of(user != null ? user : System.getProperty("user.home"), ".cache")).resolve("tornadovm-cuda-stack");
     }
 
     /** Gets the sources, or a newer version of them. Without a network, an earlier download is used. */
