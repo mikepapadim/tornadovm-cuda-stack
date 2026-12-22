@@ -16,7 +16,7 @@ gif() { # film, width, frames a second, colours, name
 gif ink 640 12 96 ink &
 gif galaxy 720 12 128 galaxy &
 gif map 720 10 64 stack &
-x264=(-c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart -r 30)
+x264=(-c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart -r 30)
 for film in ink galaxy map; do ff -framerate 30 -i "$r/$film/%05d.jpg" "${x264[@]}" "$r/$film.mp4" & done
 wait
 printf "file '%s.mp4'\n" ink galaxy map > $r/list.txt
