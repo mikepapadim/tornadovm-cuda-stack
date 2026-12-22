@@ -170,9 +170,10 @@ public class CudaStack {
         System.out.println("\n  " + url + "\n  Stop with Ctrl+C\n");
         if (System.getenv("SSH_CONNECTION") != null) {
             System.out.println("  On your own machine: ssh -L " + port + ":localhost:" + port + " " + System.getProperty("user.name") + "@<this machine>\n  then open " + url + "&jpeg=1\n");
-        } else if (screen && System.getenv("CUDA_STACK_NO_BROWSER") == null) {
+        } else if ((screen || System.getProperty("os.name", "").toLowerCase().contains("mac")) && System.getenv("CUDA_STACK_NO_BROWSER") == null) {
             try {
-                new ProcessBuilder("xdg-open", url).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+                String opener = System.getProperty("os.name", "").toLowerCase().contains("mac") ? "open" : "xdg-open";
+                new ProcessBuilder(opener, url).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             } catch (IOException e) {
                 // The address is printed above.
             }

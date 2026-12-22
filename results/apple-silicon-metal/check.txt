@@ -1,0 +1,21 @@
+PASS  KernelContext          161.1 us  max error 1.4e-06 vs host sums
+----  Tensor cores                     not installed
+----  Device launch                    not installed
+----  CUDA Tile                        not installed
+----  cuSolverDx                       not installed
+----  cuBLASDx                         not installed
+----  cuFFTDx                          not installed
+----  cuBLAS                           not installed
+----  cuBLASLt                         not installed
+----  cuFFT                            not installed
+----  cuDNN                            not installed
+----  Flash attention                  not installed
+----  cuRAND                           not installed
+----  cuSPARSE                         not installed
+----  CUTLASS                          not installed
+----  cuDF                             not installed
+----  cuVS                             not installed
+----  NCCL                             not installed
+----  CUDA graphs                      not installed
+PASS  Concurrent streams    3000.0 us  4 kernels (same result): 2689 us sequential, 3000 us intra-plan concurrent
+2 passed, 0 failed, 18 not installed

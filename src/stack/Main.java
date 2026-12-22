@@ -57,14 +57,18 @@ public class Main {
     public static void main(String[] args) throws Exception {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
         Main main = new Main();
-        System.out.println("Compiling the ink simulation ...");
-        main.gpu.submit(() -> main.ink = new Ink(false)).get();
-        main.onGpu(() -> main.inkFrame(new HashMap<>(), true));
-        Path data = ROOT.resolve("work/data");
-        if (Files.isDirectory(data)) {
-            System.out.println("Reading 70,000 images, finding their neighbours ...");
-            main.images = Images.load(data);
-            main.gpu.submit(() -> main.galaxy = new Galaxy(main.images, false)).get();
+        if (Cells.isCuda()) {
+            System.out.println("Compiling the ink simulation ...");
+            main.gpu.submit(() -> main.ink = new Ink(false)).get();
+            main.onGpu(() -> main.inkFrame(new HashMap<>(), true));
+            Path data = ROOT.resolve("work/data");
+            if (Files.isDirectory(data)) {
+                System.out.println("Reading 70,000 images, finding their neighbours ...");
+                main.images = Images.load(data);
+                main.gpu.submit(() -> main.galaxy = new Galaxy(main.images, false)).get();
+            }
+        } else {
+            System.out.println("Non-CUDA backend (" + main.device + "): serving the checked stack view.");
         }
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
@@ -87,10 +91,34 @@ public class Main {
             try {
                 switch (exchange.getRequestURI().getPath()) {
                     case "/about" -> send(exchange, "application/json", about().getBytes(StandardCharsets.UTF_8));
-                    case "/ink" -> send(exchange, "application/octet-stream", onGpu(() -> inkFrame(q, false)));
-                    case "/galaxy" -> send(exchange, "application/octet-stream", onGpu(() -> galaxyFrame(q)));
-                    case "/similar" -> send(exchange, "application/json", onGpu(() -> similar(q)).getBytes(StandardCharsets.UTF_8));
-                    case "/image" -> send(exchange, "image/png", thumbnail(Integer.parseInt(q.get("id"))));
+                    case "/ink" -> {
+                        if (ink == null) {
+                            sendUnsupported(exchange, "ink requires CUDA");
+                        } else {
+                            send(exchange, "application/octet-stream", onGpu(() -> inkFrame(q, false)));
+                        }
+                    }
+                    case "/galaxy" -> {
+                        if (galaxy == null) {
+                            sendUnsupported(exchange, "galaxy requires CUDA and Fashion-MNIST");
+                        } else {
+                            send(exchange, "application/octet-stream", onGpu(() -> galaxyFrame(q)));
+                        }
+                    }
+                    case "/similar" -> {
+                        if (galaxy == null) {
+                            sendUnsupported(exchange, "similar requires CUDA and Fashion-MNIST");
+                        } else {
+                            send(exchange, "application/json", onGpu(() -> similar(q)).getBytes(StandardCharsets.UTF_8));
+                        }
+                    }
+                    case "/image" -> {
+                        if (images == null) {
+                            sendUnsupported(exchange, "image requires Fashion-MNIST");
+                        } else {
+                            send(exchange, "image/png", thumbnail(Integer.parseInt(q.get("id"))));
+                        }
+                    }
                     case "/cell" -> send(exchange, "application/json", onGpu(() -> cell(q.get("id"))).getBytes(StandardCharsets.UTF_8));
                     default -> file(exchange);
                 }
@@ -190,7 +218,7 @@ public class Main {
         String cells = Cells.all().stream().map(c -> "{\"id\":\"%s\",\"name\":\"%s\",\"group\":\"%s\",\"what\":\"%s\"}".formatted(c.id(), c.name(), c.group(), c.what())).collect(Collectors.joining(","));
         String classes = java.util.stream.IntStream.range(0, 10).mapToObj(c -> "{\"name\":\"%s\",\"colour\":%s}".formatted(Images.CLASSES[c], java.util.Arrays.toString(Galaxy.colour(c)))).collect(Collectors.joining(","));
         String map = galaxy == null ? "null" : "{\"accuracy\":%.4f,\"variance\":%.3f,\"purity\":%.3f,\"edges\":%d,\"preparation\":%s}".formatted(galaxy.accuracy(), galaxy.captured(), galaxy.purity(), galaxy.edges(), json(galaxy.preparation));
-        return "{\"device\":\"%s\",\"java\":\"%s\",\"width\":%d,\"height\":%d,\"cells\":[%s],\"classes\":[%s],\"galaxy\":%s}".formatted(device, Runtime.version().feature(), Picture.W, Picture.H, cells, classes, map);
+        return "{\"device\":\"%s\",\"java\":\"%s\",\"width\":%d,\"height\":%d,\"ink\":%b,\"cells\":[%s],\"classes\":[%s],\"galaxy\":%s}".formatted(device, Runtime.version().feature(), Picture.W, Picture.H, ink != null, cells, classes, map);
     }
 
     private String similar(Map<String, String> q) throws Exception {
@@ -261,6 +289,14 @@ public class Main {
             return;
         }
         send(exchange, TYPES.getOrDefault(path.equals("/") ? "html" : path.replaceFirst(".*\\.", ""), "application/octet-stream"), Files.readAllBytes(file));
+    }
+
+    private static void sendUnsupported(HttpExchange exchange, String reason) throws IOException {
+        byte[] body = ("{\"error\":" + quote(reason) + "}").getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.sendResponseHeaders(501, body.length);
+        exchange.getResponseBody().write(body);
     }
 
     private static void send(HttpExchange exchange, String type, byte[] body) throws IOException {

@@ -213,6 +213,7 @@ $('code').querySelector('button').onclick = () => $('code').hidden = true;
 const tool = (label, action, pressed) => { const b = document.createElement('button'); b.textContent = label; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); b.onclick = () => { action(); if (pressed !== undefined) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); }; $('tools').append(b); };
 
 function show(name) {
+  if (name === 'ink' && about.ink === false) name = 'map';
   if (name === 'galaxy' && !about.galaxy) return;
   scene = name;
   document.body.className = `scene-${name}${film ? ' film' : ''}`;
@@ -275,9 +276,11 @@ addEventListener('keydown', e => {
   else [...$('tools').children].find(b => b.textContent.endsWith(`(${key.toUpperCase()})`))?.click();
 });
 
-if (!about.galaxy) document.querySelector('[data-scene=galaxy]').remove();
+if (about.ink === false) document.querySelector('[data-scene=ink]')?.remove();
+if (!about.galaxy) document.querySelector('[data-scene=galaxy]')?.remove();
 await document.fonts.load('750 38px Archivo');
-show(['ink', 'galaxy', 'map'].includes(options.get('scene')) ? options.get('scene') : 'ink');
+const fallbackScene = about.ink === false ? 'map' : 'ink';
+show(['ink', 'galaxy', 'map'].includes(options.get('scene')) ? options.get('scene') : fallbackScene);
 
 if (film) {
   // The recorder drives: it sets the mouse, asks for one frame, takes the screenshot, and repeats.
