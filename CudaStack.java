@@ -136,7 +136,9 @@ public class CudaStack {
     }
 
     private static Process run(Path home, List<String> command) throws IOException {
-        Process process = new ProcessBuilder(command).directory(home.toFile()).inheritIO().start();
+        ProcessBuilder builder = new ProcessBuilder(command).directory(home.toFile()).inheritIO();
+        builder.environment().put("CUDA_STACK_LAUNCHER", "1"); // this program prints the address itself
+        Process process = builder.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             process.descendants().forEach(ProcessHandle::destroy);
             process.destroy();
